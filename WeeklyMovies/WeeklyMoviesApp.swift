@@ -9,10 +9,6 @@ import SwiftUI
 
 @main
 struct WeeklyMoviesApp: App {
-    init() {
-        TipJar.shared.startListening()
-    }
-
     var body: some Scene {
         WindowGroup {
             ContentView()

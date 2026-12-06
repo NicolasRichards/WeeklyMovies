@@ -4,17 +4,10 @@ class TMDbService {
     static let shared = TMDbService()
     private let baseURL = "https://api.themoviedb.org/3"
 
-    private var apiKey: String {
-        KeychainHelper.shared.getAPIKey() ?? ""
-    }
+    private let apiKey = Secrets.tmdbAPIKey
 
-    // MARK: - Key Validation
-
-    /// Makes a lightweight API call to verify the key is accepted by TMDb.
-    func validateAPIKey(_ key: String) async throws {
-        var components = URLComponents(string: "\(baseURL)/configuration")!
-        components.queryItems = [URLQueryItem(name: "api_key", value: key)]
-        let _: TMDbConfigurationResponse = try await fetch(url: components.url!)
+    private init() {
+        assert(apiKey.count == 32, "Paste the TMDb API key into WeeklyMovies/Secrets.swift")
     }
 
     // MARK: - Weekly Releases
@@ -108,7 +101,7 @@ enum TMDbError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .invalidResponse: return "Invalid server response."
-        case .unauthorized: return "Invalid API key. Please check your TMDb API key in settings."
+        case .unauthorized: return "TMDb didn't accept this request. Please try again later."
         case .rateLimited: return "Too many requests. Please wait a moment and try again."
         case .httpError(let code): return "Server error (\(code))."
         }

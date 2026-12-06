@@ -11,8 +11,6 @@ class MoviesViewModel {
     /// With `errorMessage`: the refresh failed and `movies` are saved results,
     /// as opposed to fresh results that are incomplete.
     var showingSavedResults = false
-    /// The last load was rejected with a 401: the key is invalid or revoked.
-    var apiKeyRejected = false
     var currentWeekOffset = 0
     var filter: MovieFilter = .theatrical
     var wideOnly: Bool = UserDefaults.standard.object(forKey: "wideOnly") as? Bool ?? true {
@@ -139,7 +137,6 @@ class MoviesViewModel {
     private var loadingSelection: String?
 
     func loadMovies() async {
-        guard KeychainHelper.shared.hasAPIKey else { return }
         // A refresh while this same week is already loading joins that load
         // rather than restarting it and throwing away what it has fetched.
         if isLoading, let loadTask, loadingSelection == currentSelection {
@@ -185,7 +182,6 @@ class MoviesViewModel {
         isLoading = true
         errorMessage = nil
         showingSavedResults = false
-        apiKeyRejected = false
 
         do {
             async let theatricalOutcome = fetchOutcome {
@@ -378,7 +374,6 @@ class MoviesViewModel {
                     problems.append("\(detailFetchFailures) of \(allEntries.count) movies couldn't load.")
                 }
                 errorMessage = problems.joined(separator: " ")
-                apiKeyRejected = [listFetchError, firstDetailFetchError].contains { $0.map(Self.isUnauthorized) ?? false }
             }
 
         } catch {
@@ -390,7 +385,6 @@ class MoviesViewModel {
                 return
             }
             errorMessage = Self.message(for: error)
-            apiKeyRejected = Self.isUnauthorized(error)
             // Fall back to the cache, else the list already on screen for this
             // week, flagged as saved results rather than passed off as fresh.
             if let cached = CacheService.shared.loadMovies(forWeekStart: dates.start, countryCode: country) {
@@ -409,21 +403,8 @@ class MoviesViewModel {
     /// reload once the real week has rolled over since the last load.
     func reloadIfWeekRolledOver() {
         guard let lastLoadedDuringWeekOf,
-              weekDates(for: 0).start != lastLoadedDuringWeekOf,
-              KeychainHelper.shared.hasAPIKey else { return }
+              weekDates(for: 0).start != lastLoadedDuringWeekOf else { return }
         Task { await loadMovies() }
-    }
-
-    /// The API key was removed: stop any load in flight and clear the list.
-    func clearForMissingKey() {
-        loadGeneration += 1
-        loadTask?.cancel()
-        movies = []
-        loadedSelection = nil
-        isLoading = false
-        errorMessage = nil
-        showingSavedResults = false
-        apiKeyRejected = false
     }
 
     func goToPreviousWeek() {
@@ -450,10 +431,6 @@ class MoviesViewModel {
             return "Loading was interrupted. Please try again."
         }
         return error.localizedDescription
-    }
-
-    private static func isUnauthorized(_ error: Error) -> Bool {
-        (error as? TMDbError) == .unauthorized
     }
 
     private func fetchOutcome<T>(_ operation: @Sendable () async throws -> T) async -> Result<T, Error> {

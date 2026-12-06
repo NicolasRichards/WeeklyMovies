@@ -39,7 +39,6 @@ At least **3 screenshots** per device size. Take them in the Simulator via **Dev
 In App Store Connect → App Privacy, declare:
 - [ ] **Network requests** to TMDb (api.themoviedb.org) → "Data Not Linked to You"
 - [ ] **UserDefaults** (country code) → stored locally, no disclosure needed
-- [ ] **Keychain** (TMDb API key) → stored locally, no disclosure needed
 - The app doesn't collect analytics or personal data, so this should be straightforward
 
 ## 7. Xcode Build Steps
@@ -48,13 +47,5 @@ In App Store Connect → App Privacy, declare:
 - [ ] Archive the app: **Product → Archive**
 - [ ] Upload via the **Organizer** → Distribute App → App Store Connect
 
-## 8. ⚠️ Biggest Risk: API Key Requirement
-Apple reviewers will test the app cold. Since it requires a TMDb API key to show any content, they may **reject it** for not functioning out of the box. Options:
-
-| Option | Pros | Cons |
-|--------|------|-------|
-| **Keep user-provided key** (current) | No cost, no backend | Reviewer must know to get a TMDb key — add clear onboarding |
-| **Bundle a key** | Works immediately | Key is exposed in the binary; violates TMDb ToS if abused |
-| **Build a small proxy backend** | Best UX, no key exposure | Extra work (Vercel/Cloudflare Worker would be free/cheap) |
-
-The safest path with the current setup: make the **API key setup screen** very clear, with a direct link to https://www.themoviedb.org/settings/api and a note explaining it's free. Include that explanation in the **"Notes for Reviewer"** field in App Store Connect.
+## 8. TMDb API key
+Since 1.8.2 the app ships with one built-in TMDb key (gitignored `WeeklyMovies/Secrets.swift`, from a TMDb account used only for this app), so it works on first launch with no setup. Earlier versions made each user register for their own key; TMDb's sign-up now requires a full application form with contact details, which new users won't put up with. The tip jar was removed at the same time, so the app has no revenue.

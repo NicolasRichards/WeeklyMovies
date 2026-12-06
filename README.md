@@ -7,14 +7,13 @@ A native iOS app (Swift + SwiftUI) that shows movies releasing each week — bot
 - **Xcode 15+** (Swift 5.9+)
 - **iOS 16.0+** deployment target
 - iPhone or iPad (simulator or physical device)
-- A free **TMDb API key** — get one at [themoviedb.org](https://www.themoviedb.org/settings/api)
+- The app's TMDb API key in `WeeklyMovies/Secrets.swift` (gitignored; copy `Secrets.swift.example` and paste the key in)
 
 ## Build & Run
 
 1. Open the project folder in Xcode (open any `.swift` file or add the folder as a package).
 2. Select your target device or simulator.
 3. Press **⌘R** (or Product → Run).
-4. On first launch, tap the **key icon** to enter your TMDb API key.
 
 > If running on a physical device, set your Development Team in *Signing & Capabilities*.
 
@@ -32,7 +31,6 @@ A native iOS app (Swift + SwiftUI) that shows movies releasing each week — bot
 - Movie detail view with cast, director, TMDb rating, and reviews
 - Streaming provider availability (US)
 - IMDB and YouTube trailer deep links
-- API key stored securely in Keychain
 - Response caching to minimize API calls
 
 ## Project Structure
@@ -43,9 +41,7 @@ WeeklyMovies/
 ├── MoviesViewModel.swift     — @MainActor ObservableObject; week navigation + filtering
 ├── TMDbService.swift         — TMDb API client (discover, details, watch providers)
 ├── CacheService.swift        — On-disk response cache
-├── KeychainHelper.swift      — Secure API key storage
 ├── ContentView.swift         — Main list view with week nav and filter
 ├── MovieCardView.swift       — Compact movie row card
-├── MovieDetailView.swift     — Full detail screen
-└── APIKeySetupView.swift     — First-launch API key entry sheet
+└── MovieDetailView.swift     — Full detail screen
 ```

@@ -11,3 +11,7 @@ DerivedData/
 !default.mode2v3
 *.perspectivev3
 !default.perspectivev3
+
+# Real TMDb API key — never commit (public repo). Copy Secrets.swift.example
+# to WeeklyMovies/Secrets.swift and paste the key in.
+WeeklyMovies/Secrets.swift

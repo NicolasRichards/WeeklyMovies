@@ -3,7 +3,6 @@ import SwiftUI
 struct ContentView: View {
     @State private var viewModel = MoviesViewModel()
     @State private var store = WatchlistStore.shared
-    @State private var showingAPIKeySetup = false
     @State private var showingCountryPicker = false
     @State private var showingAbout = false
     @State private var movieToRate: Movie?
@@ -18,13 +17,6 @@ struct ContentView: View {
             MyFilmsView()
                 .tabItem { Label("My Films", systemImage: "bookmark.fill") }
         }
-        .sheet(isPresented: $showingAPIKeySetup) {
-            APIKeySetupView(isPresented: $showingAPIKeySetup) {
-                Task { await viewModel.loadMovies() }
-            } onRemove: {
-                viewModel.clearForMissingKey()
-            }
-        }
         .sheet(isPresented: $showingCountryPicker) {
             CountryPickerView(viewModel: viewModel)
         }
@@ -38,11 +30,7 @@ struct ContentView: View {
             }
         }
         .task {
-            if !KeychainHelper.shared.hasAPIKey {
-                showingAPIKeySetup = true
-            } else {
-                await viewModel.loadMovies()
-            }
+            await viewModel.loadMovies()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { viewModel.reloadIfWeekRolledOver() }
@@ -83,13 +71,6 @@ struct ContentView: View {
                             .background(.regularMaterial, in: Capsule())
                     }
                     .buttonStyle(.plain)
-                }
-                ToolbarItem(placement: .automatic) {
-                    Button {
-                        showingAPIKeySetup = true
-                    } label: {
-                        Image(systemName: "key")
-                    }
                 }
                 ToolbarItem(placement: .automatic) {
                     Button {
@@ -190,22 +171,11 @@ struct ContentView: View {
             Label {
                 Text(viewModel.showingSavedResults ? "Showing saved results. \(message)" : message)
             } icon: {
-                Image(systemName: viewModel.apiKeyRejected ? "key"
-                      : viewModel.showingSavedResults ? "wifi.slash" : "exclamationmark.triangle")
+                Image(systemName: viewModel.showingSavedResults ? "wifi.slash" : "exclamationmark.triangle")
             }
             .font(.caption)
             .foregroundStyle(.secondary)
-
-            if viewModel.apiKeyRejected {
-                updateKeyButton
-                    .font(.caption)
-                    .buttonStyle(.borderless)
-            }
         }
-    }
-
-    private var updateKeyButton: some View {
-        Button("Update API Key") { showingAPIKeySetup = true }
     }
 
     // MARK: - Swipe action buttons
@@ -297,10 +267,6 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 32)
-                if viewModel.apiKeyRejected {
-                    updateKeyButton
-                        .buttonStyle(.borderedProminent)
-                }
                 Button("Try Again") {
                     Task { await viewModel.loadMovies() }
                 }
