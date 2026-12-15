@@ -40,6 +40,16 @@ struct RateFilmSheet: View {
                         }
                 }
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Rating")
+            .accessibilityValue(selectedRating == 0 ? "Unrated" : "\(selectedRating) of 5 stars")
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: selectedRating = min(5, selectedRating + 1)
+                case .decrement: selectedRating = max(0, selectedRating - 1)
+                @unknown default: break
+                }
+            }
 
             HStack(spacing: 16) {
                 Button("Skip") { onRate(nil) }
@@ -55,7 +65,7 @@ struct RateFilmSheet: View {
             }
         }
         .padding(32)
-        .presentationDetents([.height(260)])
+        .presentationDetents([.height(260), .medium])
         .presentationDragIndicator(.visible)
     }
 }

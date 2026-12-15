@@ -81,7 +81,9 @@ struct Movie: Identifiable, Codable, Equatable {
     /// zone rolled every date back to the previous day for anyone west of UTC.
     var releaseDateFormatted: String {
         releaseDate.formatted(
-            Date.FormatStyle(date: .abbreviated, time: .omitted, timeZone: TimeZone(identifier: "UTC")!)
+            Date.FormatStyle(date: .abbreviated, time: .omitted,
+                             calendar: Calendar(identifier: .gregorian),
+                             timeZone: TimeZone(identifier: "UTC")!)
         )
     }
 }

@@ -1,6 +1,6 @@
 import Foundation
 
-class TMDbService {
+final class TMDbService: Sendable {
     static let shared = TMDbService()
     private let baseURL = "https://api.themoviedb.org/3"
 

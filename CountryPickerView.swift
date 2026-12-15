@@ -56,9 +56,8 @@ struct CountryPickerView: View {
 
     private var filteredCountries: [Country] {
         guard !searchText.isEmpty else { return allCountries }
-        let q = searchText.lowercased()
         return allCountries.filter {
-            $0.name.lowercased().contains(q) || $0.id.lowercased().contains(q)
+            $0.name.localizedStandardContains(searchText) || $0.id.localizedStandardContains(searchText)
         }
     }
 

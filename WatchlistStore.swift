@@ -124,20 +124,21 @@ class WatchlistStore {
         // once per device — load() reruns on every external iCloud change with
         // no key filter, and re-running the merge risks re-adding a film that
         // was deliberately removed on another device after it synced.
-        if !UserDefaults.standard.bool(forKey: migratedLocalFilmsKey),
-           let data = try? Data(contentsOf: localURL),
-           let saved = try? JSONDecoder().decode(SavedData.self, from: data) {
-            let existingIDs = Set(watchlist.map(\.id)).union(seenList.map(\.id))
-            watchlist += saved.watchlist.filter { !existingIDs.contains($0.id) }
-            seenList += saved.seenList.filter { !existingIDs.contains($0.id) }
-            // Restore most-recent-first order (addToWatchlist/markSeen maintain
-            // it via insert(at: 0)) after appending the merged-in local films.
-            watchlist.sort { $0.dateAdded > $1.dateAdded }
-            seenList.sort { $0.dateAdded > $1.dateAdded }
-            // Push the merged-in local data to iCloud before deleting the backup
-            saveWatchlist()
-            saveSeenList()
-            try? FileManager.default.removeItem(at: localURL)
+        if !UserDefaults.standard.bool(forKey: migratedLocalFilmsKey) {
+            if let data = try? Data(contentsOf: localURL),
+               let saved = try? JSONDecoder().decode(SavedData.self, from: data) {
+                let existingIDs = Set(watchlist.map(\.id)).union(seenList.map(\.id))
+                watchlist += saved.watchlist.filter { !existingIDs.contains($0.id) }
+                seenList += saved.seenList.filter { !existingIDs.contains($0.id) }
+                // Restore most-recent-first order (addToWatchlist/markSeen maintain
+                // it via insert(at: 0)) after appending the merged-in local films.
+                watchlist.sort { $0.dateAdded > $1.dateAdded }
+                seenList.sort { $0.dateAdded > $1.dateAdded }
+                // Push the merged-in local data to iCloud before deleting the backup
+                saveWatchlist()
+                saveSeenList()
+                try? FileManager.default.removeItem(at: localURL)
+            }
             UserDefaults.standard.set(true, forKey: migratedLocalFilmsKey)
         }
     }

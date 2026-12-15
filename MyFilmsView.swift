@@ -188,7 +188,7 @@ struct MyFilmsView: View {
 
 // MARK: - Star Rating View
 
-struct StarRatingView: View {
+private struct StarRatingView: View {
     let rating: Int?
     let onTap: () -> Void
 

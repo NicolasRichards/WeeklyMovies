@@ -109,6 +109,7 @@ struct StreamingProvidersRow: View {
                 }
                 .frame(width: 22, height: 22)
                 .clipShape(RoundedRectangle(cornerRadius: 4))
+                .accessibilityLabel(provider.name)
             }
             if providers.count > 5 {
                 Text("+\(providers.count - 5)")

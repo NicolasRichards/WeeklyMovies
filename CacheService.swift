@@ -23,7 +23,7 @@ class CacheService {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         guard let data = try? encoder.encode(movies) else { return }
-        try? data.write(to: cacheURL(for: weekStart, countryCode: countryCode))
+        try? data.write(to: cacheURL(for: weekStart, countryCode: countryCode), options: .atomic)
     }
 
     func loadMovies(forWeekStart weekStart: Date, countryCode: String) -> [Movie]? {

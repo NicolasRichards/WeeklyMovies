@@ -9,6 +9,10 @@ import SwiftUI
 
 @main
 struct WeeklyMoviesApp: App {
+    init() {
+        _ = WatchlistStore.shared
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()

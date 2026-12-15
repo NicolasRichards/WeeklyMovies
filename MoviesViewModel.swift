@@ -104,7 +104,8 @@ class MoviesViewModel {
 
     var weekDateRange: String {
         let dates = weekDates(for: currentWeekOffset)
-        let style = Date.FormatStyle.dateTime.month(.abbreviated).day()
+        var style = Date.FormatStyle.dateTime.month(.abbreviated).day()
+        style.calendar = Calendar(identifier: .gregorian)
         return "\(dates.start.formatted(style)) – \(dates.end.formatted(style))"
     }
 
@@ -441,7 +442,7 @@ class MoviesViewModel {
     func weekDates(for offset: Int) -> (start: Date, end: Date) {
         var calendar = Calendar(identifier: .gregorian)
         calendar.firstWeekday = 2 // Monday
-        let baseDate = Calendar.current.date(byAdding: .weekOfYear, value: offset, to: Date())!
+        let baseDate = calendar.date(byAdding: .weekOfYear, value: offset, to: Date())!
         let comps = calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: baseDate)
         let start = calendar.date(from: comps)!
         let end = calendar.date(byAdding: .day, value: 6, to: start)!
