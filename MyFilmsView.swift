@@ -78,6 +78,16 @@ struct MyFilmsView: View {
     /// nothing to switch between.
     private var showsBothLists: Bool { horizontalSizeClass == .regular }
 
+    /// Side by side, each list has a side that isn't the edge of the screen,
+    /// where the system would leave its rows no margin.
+    private var rowMargin: CGFloat? { showsBothLists ? 20 : nil }
+
+    /// Side by side, the system would draw a line above the first film of the
+    /// left list only.
+    private func topLine(_ film: UserFilm, in films: [UserFilm]) -> Visibility {
+        showsBothLists && film.id == films.first?.id ? .hidden : .automatic
+    }
+
     @ViewBuilder
     private func list(for tab: FilmTab) -> some View {
         switch tab {
@@ -93,7 +103,7 @@ struct MyFilmsView: View {
             Text(tab.rawValue)
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-                .padding(.horizontal, 20)
+                .padding(.horizontal, rowMargin)
                 .padding(.vertical, 8)
             list(for: tab)
         }
@@ -110,6 +120,8 @@ struct MyFilmsView: View {
                 List {
                     ForEach(films) { film in
                         filmRow(film)
+                            .listRowInsets(.horizontal, rowMargin)
+                            .listRowSeparator(topLine(film, in: films), edges: .top)
                             .swipeActions(edge: .trailing) {
                                 Button(role: .destructive) {
                                     store.removeFromWatchlist(film.id)
@@ -140,6 +152,8 @@ struct MyFilmsView: View {
                 List {
                     ForEach(store.seenList) { film in
                         seenRow(film)
+                            .listRowInsets(.horizontal, rowMargin)
+                            .listRowSeparator(topLine(film, in: store.seenList), edges: .top)
                             .swipeActions(edge: .trailing) {
                                 Button(role: .destructive) {
                                     store.removeFromSeen(film.id)
@@ -215,7 +229,7 @@ struct MyFilmsView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, 40)
+                .padding(.horizontal, 24)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
