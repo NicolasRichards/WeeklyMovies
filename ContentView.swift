@@ -63,48 +63,29 @@ struct ContentView: View {
             }
             .navigationTitle("Weekly Movies")
             .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        Task { await viewModel.loadMovies() }
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
-                    }
-                    .disabled(viewModel.isLoading)
-                }
-                ToolbarItem(placement: .automatic) {
-                    Button {
-                        showingCountryPicker = true
-                    } label: {
-                        Text("\(viewModel.countryFlag) \(viewModel.countryCode)")
-                            .font(.subheadline)
-                            .fixedSize()
-                            .padding(.leading, 4)
-                    }
-                    .buttonStyle(.plain)
-                }
-                ToolbarItem(placement: .automatic) {
-                    Button {
-                        showingAbout = true
-                    } label: {
-                        Image(systemName: "info.circle")
-                    }
-                }
+                // The same buttons either way, but new ones for each layout: an
+                // iPhone Duo that is folded, opened, turned and folded again
+                // loses buttons that were carried across
+                if horizontalSizeClass == .regular { listButtons } else { listButtons }
             }
             .toolbar(removing: .sidebarToggle)
             // Wide enough for the title beside the three toolbar buttons
             .navigationSplitViewColumnWidth(min: 340, ideal: 340, max: 420)
         } detail: {
-            if let selectedMovie {
-                MovieDetailView(movie: selectedMovie)
-                    .id(selectedMovie.id)
-                    #if os(iOS)
-                    // Beside the list this bar has nothing to hold: the back
-                    // button is only for a phone
-                    .toolbarVisibility(horizontalSizeClass == .regular ? .hidden : .automatic, for: .navigationBar)
-                    #endif
-            } else {
-                Color.clear
+            Group {
+                if let selectedMovie {
+                    MovieDetailView(movie: selectedMovie)
+                        .id(selectedMovie.id)
+                } else {
+                    Color.clear
+                }
             }
+            #if os(iOS)
+            // Beside the list this bar has nothing to hold: the back button is
+            // only for a phone. Hidden before there is a film too, or an iPhone
+            // Duo held upright opens on a stray button.
+            .toolbarVisibility(horizontalSizeClass == .regular ? .hidden : .automatic, for: .navigationBar)
+            #endif
         }
         .navigationSplitViewStyle(.balanced)
         .onChange(of: viewModel.filteredMovies, initial: true) { updateSelectedMovie() }
@@ -112,6 +93,36 @@ struct ContentView: View {
         // Not from the binding below: the list can go on calling one made before
         // the phone was folded, which would answer Back by picking the top film
         .onChange(of: selectedMovie == nil) { updateSelectedMovie() }
+    }
+
+    @ToolbarContentBuilder
+    private var listButtons: some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            Button {
+                Task { await viewModel.loadMovies() }
+            } label: {
+                Image(systemName: "arrow.clockwise")
+            }
+            .disabled(viewModel.isLoading)
+        }
+        ToolbarItem(placement: .automatic) {
+            Button {
+                showingCountryPicker = true
+            } label: {
+                Text("\(viewModel.countryFlag) \(viewModel.countryCode)")
+                    .font(.subheadline)
+                    .fixedSize()
+                    .padding(.leading, 4)
+            }
+            .buttonStyle(.plain)
+        }
+        ToolbarItem(placement: .automatic) {
+            Button {
+                showingAbout = true
+            } label: {
+                Image(systemName: "info.circle")
+            }
+        }
     }
 
     private var selection: Binding<Movie.ID?> {
