@@ -85,14 +85,20 @@ struct MovieCardView: View {
         }
     }
 
+    // Not a Label: a List gives those a wide icon column, and starts the row's
+    // divider at the label's text instead of under the title.
     private func badge(label: String, icon: String, color: Color) -> some View {
-        Label(label, systemImage: icon)
-            .font(.caption)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(color.opacity(0.15))
-            .foregroundStyle(color)
-            .clipShape(Capsule())
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+                .accessibilityHidden(true)
+            Text(label)
+        }
+        .font(.caption)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(color.opacity(0.15))
+        .foregroundStyle(color)
+        .clipShape(Capsule())
     }
 }
 

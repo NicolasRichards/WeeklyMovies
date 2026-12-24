@@ -89,9 +89,11 @@ struct ContentView: View {
         List {
             Section {
                 weekNavigationBar
+                    .frame(maxWidth: .infinity)
             }
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
 
             if let message = viewModel.errorMessage, !viewModel.movies.isEmpty {
                 Section {
@@ -306,5 +308,7 @@ struct ContentView: View {
             .opacity(viewModel.canGoToNextWeek ? 1 : 0.3)
         }
         .padding(.vertical, 4)
+        // Keeps the arrows beside the week they change where the list is wide
+        .frame(maxWidth: 440)
     }
 }
