@@ -4,6 +4,7 @@ struct MyFilmsView: View {
     @State private var store = WatchlistStore.shared
     @State private var selectedTab: FilmTab = .watchlist
     @State private var ratingTarget: RatingTarget?
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     enum FilmTab: String, CaseIterable {
         case watchlist = "Watchlist"
@@ -27,20 +28,26 @@ struct MyFilmsView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if selectedTab == .watchlist {
-                    filmList(store.watchlist, emptyMessage: "No films saved yet.\nSwipe a movie to add it to your watchlist.")
+                if showsBothLists {
+                    HStack(spacing: 0) {
+                        column(.watchlist)
+                        Divider()
+                        column(.seen)
+                    }
                 } else {
-                    seenListView
+                    list(for: selectedTab)
                 }
             }
             .navigationTitle("My Films")
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Picker("Tab", selection: $selectedTab) {
-                        ForEach(FilmTab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                if !showsBothLists {
+                    ToolbarItem(placement: .principal) {
+                        Picker("Tab", selection: $selectedTab) {
+                            ForEach(FilmTab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(width: 200)
                     }
-                    .pickerStyle(.segmented)
-                    .frame(width: 200)
                 }
             }
         }
@@ -63,6 +70,34 @@ struct MyFilmsView: View {
                 }
             }
         }
+    }
+
+    // MARK: - Lists
+
+    /// Where there is room, Watchlist and Seen sit side by side and there is
+    /// nothing to switch between.
+    private var showsBothLists: Bool { horizontalSizeClass == .regular }
+
+    @ViewBuilder
+    private func list(for tab: FilmTab) -> some View {
+        switch tab {
+        case .watchlist:
+            filmList(store.watchlist, emptyMessage: "No films saved yet.\nSwipe a movie to add it to your watchlist.")
+        case .seen:
+            seenListView
+        }
+    }
+
+    private func column(_ tab: FilmTab) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(tab.rawValue)
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
+            list(for: tab)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: - Watchlist

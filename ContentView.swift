@@ -6,6 +6,15 @@ struct ContentView: View {
     @State private var showingCountryPicker = false
     @State private var showingAbout = false
     @State private var movieToRate: Movie?
+    /// The film shown beside the list, or pushed over it on a phone. Kept whole
+    /// rather than looked up by ID, so a refresh that drops it can't blank the
+    /// page being read.
+    @State private var selectedMovie: Movie?
+    /// False while `selectedMovie` is only the top of the list, shown by default.
+    @State private var pickedByUser = false
+    /// What a phone shows of the two: the film once it's picked, else the list.
+    @State private var phoneColumn = NavigationSplitViewColumn.sidebar
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
 
@@ -39,8 +48,10 @@ struct ContentView: View {
 
     // MARK: - Weekly tab
 
+    /// List and film side by side where there is room; the list alone, with the
+    /// film pushed over it, on a phone.
     private var weeklyTab: some View {
-        NavigationStack {
+        NavigationSplitView(columnVisibility: .constant(.all), preferredCompactColumn: $phoneColumn) {
             Group {
                 if viewModel.isLoading && viewModel.movies.isEmpty && !viewModel.hasLoadedSelection {
                     loadingView
@@ -66,9 +77,8 @@ struct ContentView: View {
                     } label: {
                         Text("\(viewModel.countryFlag) \(viewModel.countryCode)")
                             .font(.subheadline)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(.regularMaterial, in: Capsule())
+                            .fixedSize()
+                            .padding(.leading, 4)
                     }
                     .buttonStyle(.plain)
                 }
@@ -80,13 +90,63 @@ struct ContentView: View {
                     }
                 }
             }
+            .toolbar(removing: .sidebarToggle)
+            // Wide enough for the title beside the three toolbar buttons
+            .navigationSplitViewColumnWidth(min: 340, ideal: 340, max: 420)
+        } detail: {
+            if let selectedMovie {
+                MovieDetailView(movie: selectedMovie)
+                    .id(selectedMovie.id)
+                    #if os(iOS)
+                    // Beside the list this bar has nothing to hold: the back
+                    // button is only for a phone
+                    .toolbarVisibility(horizontalSizeClass == .regular ? .hidden : .automatic, for: .navigationBar)
+                    #endif
+            } else {
+                Color.clear
+            }
+        }
+        .navigationSplitViewStyle(.balanced)
+        .onChange(of: viewModel.filteredMovies, initial: true) { updateSelectedMovie() }
+        .onChange(of: horizontalSizeClass) { updateSelectedMovie() }
+        // Not from the binding below: the list can go on calling one made before
+        // the phone was folded, which would answer Back by picking the top film
+        .onChange(of: selectedMovie == nil) { updateSelectedMovie() }
+    }
+
+    private var selection: Binding<Movie.ID?> {
+        Binding {
+            selectedMovie?.id
+        } set: { id in
+            // nil is a phone's way back to the list
+            selectedMovie = viewModel.filteredMovies.first { $0.id == id }
+            pickedByUser = selectedMovie != nil
+            phoneColumn = pickedByUser ? .detail : .sidebar
+        }
+    }
+
+    /// Beside the list there is always a film to show: the top one, until
+    /// another is picked, and again once a new week or filter leaves that one
+    /// out. On a phone nothing is chosen for the user, or taken away.
+    private func updateSelectedMovie() {
+        let movies = viewModel.filteredMovies
+        if pickedByUser, let current = movies.first(where: { $0.id == selectedMovie?.id }) {
+            // The same film, with anything a refresh has changed about it
+            selectedMovie = current
+        } else if horizontalSizeClass == .regular {
+            selectedMovie = movies.first
+            pickedByUser = false
+            phoneColumn = .sidebar
+        } else if !pickedByUser {
+            // Folded, or turned upright, without a film being picked
+            selectedMovie = nil
         }
     }
 
     // MARK: - Movies list
 
     private var moviesList: some View {
-        List {
+        List(selection: selection) {
             Section {
                 weekNavigationBar
                     .frame(maxWidth: .infinity)
@@ -132,7 +192,7 @@ struct ContentView: View {
                 .listRowBackground(Color.clear)
             } else {
                 ForEach(viewModel.filteredMovies) { movie in
-                    NavigationLink(destination: MovieDetailView(movie: movie)) {
+                    NavigationLink(value: movie.id) {
                         MovieCardView(movie: movie)
                     }
                     .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
